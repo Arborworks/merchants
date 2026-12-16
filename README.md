@@ -109,7 +109,7 @@ between coin tiers (the economy has one coin). See `docs/arbor-api-gaps.md`.
 
 ## Build and test
 
-`JAVA_HOME=<jdk 25> ARBOR_REPO=<arbor> ECONOMY_REPO=<economy, default /root/wt/porter/economy then ../economy> ARBOR_SKIP_SERVER=1 ./check.sh`
+`JAVA_HOME=<jdk 25> ARBOR_REPO=<arbor> ECONOMY_REPO=<economy, default ../economy> ARBOR_SKIP_SERVER=1 ./check.sh`
 builds economy and merchants and runs `scripts/unit-test.sh` (plain-main tests, no game). `scripts/run-merchants-test.sh` is the real-server proof.
 
 Credit: the idea, name and scope come from the DPC plugin Merchants (Dans-Plugins). MIT licence.

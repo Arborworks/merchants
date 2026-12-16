@@ -14,8 +14,8 @@ cd "$(dirname "$0")"
 : "${JAVA_HOME:?set JAVA_HOME to a JDK 25}"
 if [ -z "${ARBOR_REPO:-}" ]; then ARBOR_REPO=../arbor; [ -d "$ARBOR_REPO" ] || ARBOR_REPO=../mc-arbor; fi
 export ARBOR_REPO="$(cd "$ARBOR_REPO" && pwd)"
-# The economy checkout merchants compiles against (its EconomyApi) and runs with: ECONOMY_REPO, default /root/wt/porter/economy, else ../economy.
-if [ -z "${ECONOMY_REPO:-}" ]; then ECONOMY_REPO=/root/wt/porter/economy; [ -d "$ECONOMY_REPO" ] || ECONOMY_REPO=../economy; fi
+# The economy checkout merchants compiles against (its EconomyApi) and runs with: ECONOMY_REPO, default ../economy.
+ECONOMY_REPO="${ECONOMY_REPO:-../economy}"
 export ECONOMY_REPO="$(cd "$ECONOMY_REPO" && pwd)"
 DL="${ARBOR_DL:-/root/scratch/arbor-dl}"
 export MC_SERVER_JAR="${MC_SERVER_JAR:-$DL/jar/server.jar}"

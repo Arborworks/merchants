@@ -6,8 +6,8 @@ cd "$(dirname "$0")/.."
 : "${JAVA_HOME:?set JAVA_HOME to a JDK 25}"
 ARBOR_REPO="${ARBOR_REPO:-../arbor}"; [ -d "$ARBOR_REPO" ] || ARBOR_REPO=../mc-arbor
 ARBOR_REPO="$(cd "$ARBOR_REPO" && pwd)"
-# the economy checkout (its EconomyApi): ECONOMY_REPO, default /root/wt/porter/economy, else ../economy; built if its classes are missing
-ECONOMY_REPO="${ECONOMY_REPO:-/root/wt/porter/economy}"; [ -d "$ECONOMY_REPO" ] || ECONOMY_REPO=../economy
+# the economy checkout (its EconomyApi): ECONOMY_REPO, default ../economy; built if its classes are missing
+ECONOMY_REPO="${ECONOMY_REPO:-../economy}"
 ECONOMY_REPO="$(cd "$ECONOMY_REPO" && pwd)"
 [ -d "$ECONOMY_REPO/build/classes/java/main/dev/danielstephenson/arbor/economy/api" ] \
   || (cd "$ECONOMY_REPO" && ARBOR_REPO="$ARBOR_REPO" ./gradlew --offline --console=plain -q -ParborRepo="$ARBOR_REPO" classes)
