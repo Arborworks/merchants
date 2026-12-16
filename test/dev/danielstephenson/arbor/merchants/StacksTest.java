@@ -18,17 +18,18 @@ public final class StacksTest {
     }
 
     public static void main(String[] args) {
-        check(Stacks.assumed("minecraft:bread") == 64 && Stacks.assumed("minecraft:oak_log") == 64, "common goods assumed 64");
-        check(Stacks.assumed("minecraft:glow_berries") == 16, "unknown goods assumed 16");
-        check(Stacks.assumed("minecraft:diamond_pickaxe") == 1 && Stacks.assumed("minecraft:water_bucket") == 1, "tools and buckets assumed 1");
+        check(Stacks.size("minecraft:bread") == 64 && Stacks.size("minecraft:ender_pearl") == 16, "sizes from the game's own list");
+        check(Stacks.size("minecraft:music_disc_cat") == 1 && Stacks.size("minecraft:mushroom_stew") == 1
+                && Stacks.size("minecraft:water_bucket") == 1, "discs, stews and full buckets do not stack");
+        check(Stacks.size("minecraft:no_such_item") == 1, "an unknown item counts as not stacking");
         check(Stacks.fits(List.of(), "minecraft:bread", 36 * 64) && !Stacks.fits(List.of(), "minecraft:bread", 36 * 64 + 1), "an empty inventory holds 36 stacks");
         check(!Stacks.fits(inv(36, "minecraft:stone", 64), "minecraft:bread", 1), "a full inventory of other items holds nothing");
-        check(Stacks.fits(inv(36, "minecraft:bread", 60), "minecraft:bread", 144) && !Stacks.fits(inv(36, "minecraft:bread", 60), "minecraft:bread", 145),
-                "room in matching plain stacks counts");
+        check(!Stacks.fits(inv(36, "minecraft:bread", 60), "minecraft:bread", 1), "partial stacks are not room: they may carry data nobody sees");
+        check(Stacks.fits(inv(34, "minecraft:stone", 64), "minecraft:music_disc_cat", 2)
+                && !Stacks.fits(inv(34, "minecraft:stone", 64), "minecraft:music_disc_cat", 3), "two free slots hold two discs");
         List<ItemView> arbor = new ArrayList<>(inv(35, "minecraft:stone", 64));
         arbor.add(new ItemView("minecraft:bread", 1, Optional.of("x:y"), 35));
         check(!Stacks.fits(arbor, "minecraft:bread", 1), "an Arbor item with the same id gives no room");
-        check(!Stacks.fits(inv(36, "minecraft:glow_berries", 40), "minecraft:glow_berries", 1), "a stack above the assumed size gives no room (conservative)");
         check(Stacks.fits(List.of(), "minecraft:bread", 0) && Stacks.fits(List.of(), "minecraft:bread", -5), "nothing to fit always fits");
         Check.done("StacksTest");
     }

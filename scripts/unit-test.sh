@@ -13,7 +13,7 @@ ECONOMY_REPO="$(cd "$ECONOMY_REPO" && pwd)"
   || (cd "$ECONOMY_REPO" && ARBOR_REPO="$ARBOR_REPO" ./gradlew --offline --console=plain -q -ParborRepo="$ARBOR_REPO" classes)
 ./gradlew --offline --console=plain -q -ParborRepo="$ARBOR_REPO" -PeconomyRepo="$ECONOMY_REPO" classes
 out="$(mktemp -d)"; trap 'rm -rf "$out"' EXIT
-cp_="build/classes/java/main:$ARBOR_REPO/api/build/classes/java/main:$ECONOMY_REPO/build/classes/java/main"
+cp_="build/classes/java/main:build/resources/main:$ARBOR_REPO/api/build/classes/java/main:$ECONOMY_REPO/build/classes/java/main"
 "$JAVA_HOME/bin/javac" -d "$out" -cp "$cp_" $(find test -name '*.java')
 for t in $(cd test && find . -name '*Test.java' | sed 's|^\./||; s|\.java$||; s|/|.|g'); do
   "$JAVA_HOME/bin/java" -cp "$out:$cp_" "$t"

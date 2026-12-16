@@ -66,8 +66,8 @@ store, the merchant's counters, and saves it **before** calling the economy, put
 
 * **Buy:** the stock counter goes down and is saved; then `economy.buy` takes the coins and the callback gives the goods, only when the
   whole quantity fits into the inventory (never dropped on the ground, because dropped items are saved with the world, not the player, and a
-  crash could copy them). Arbor shows no real stack size, so a conservative one is assumed (64 for a list of common goods, 16 otherwise, 1 for
-  tools and buckets): a buy may be refused a little early, never dropped.
+  crash could copy them). Only empty slots count as room, with the game's own stack sizes: a buy
+  may be refused although a partial stack could have taken it, but nothing is dropped.
 * **Sell:** the "bought since restock" counter goes up and is saved; then `economy.sell` runs the callback (takes the items; a short take
   is given back only into the space it freed) and adds the coins. Stock is never raised.
 

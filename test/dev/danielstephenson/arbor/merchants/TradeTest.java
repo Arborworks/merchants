@@ -74,22 +74,9 @@ public final class TradeTest {
         for (int i = 0; i < 35; i++) {
             g.fill(i, "minecraft:cobblestone", 64);
         }
-        g.fill(35, BREAD, 60);
-        check(buy(g, 4, 1).ok() && g.goods(BREAD) == 64 && g.dropped == 0, "a nearly full inventory: the last 4 fit into the bread stack");
-        check(!buy(g, 1, 1).ok() && g.goods(BREAD) == 64 && g.purseFile == 96 && g.dropped == 0, "a full inventory refuses the buy, nothing dropped, nothing taken");
-        g = new SimGame(new Entry("minecraft:glow_berries", 1, 1, 0, 0, 0, 0), 8);
-        for (int i = 0; i < 35; i++) {
-            g.fill(i, "minecraft:cobblestone", 64);
-        }
-        g.fill(35, "minecraft:glow_berries", 10);
-        check(!g.trade.buy(g.player, g.customer, g.shop, "minecraft:glow_berries", 7, 1).ok(), "an item with an unknown stack size is assumed to stack to 16: 10 + 7 is refused");
-        check(g.trade.buy(g.player, g.customer, g.shop, "minecraft:glow_berries", 6, 1).ok() && g.dropped == 0, "...and 10 + 6 is allowed");
-        g = new SimGame(new Entry("minecraft:bucket", 1, 0, 0, 0, 0, 0), 8);
-        for (int i = 0; i < 35; i++) {
-            g.fill(i, "minecraft:cobblestone", 64);
-        }
-        g.fill(35, "minecraft:bucket", 1);
-        check(!g.trade.buy(g.player, g.customer, g.shop, "minecraft:bucket", 1, 1).ok() && g.dropped == 0, "a one-stack item never goes into a partial stack");
+        check(!buy(g, 65, 1).ok() && g.goods(BREAD) == 0 && g.purseFile == 100 && g.dropped == 0, "one free slot refuses 65, nothing taken or dropped");
+        check(buy(g, 64, 1).ok() && g.goods(BREAD) == 64 && g.dropped == 0, "one free slot takes a stack of 64");
+        check(!buy(g, 1, 1).ok() && g.goods(BREAD) == 64 && g.purseFile == 36 && g.dropped == 0, "a full inventory refuses the buy");
 
         // ---- sell ----
         g = new SimGame(new Entry(BREAD, 5, 2, 10, 5, 4, 0), 8);

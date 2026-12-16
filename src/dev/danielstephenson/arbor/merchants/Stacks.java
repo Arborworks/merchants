@@ -1,67 +1,60 @@
 package dev.danielstephenson.arbor.merchants;
 
 import dev.danielstephenson.arbor.api.ItemView;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 /**
  * Whether a quantity fits into a player's inventory without anything being dropped on the ground (dropped items are saved with the
- * world, not the player, so a crash could copy them). Arbor does not show an item's real stack size, so a conservative one is
- * assumed: 1 for tools, armor, buckets, boats, minecarts, beds and other things that never stack to 16 or more; 64 only for a list of
- * common plain goods; 16 for everything else. A stack of 40 of an item assumed to stack to 16 counts as having no room left. The cost
- * of being conservative is only that a buy is refused a little early, never that something is dropped.
+ * world, not the player, so a crash could copy them). Arbor does not show an item's stack size, so the game's own numbers are shipped in
+ * {@code stack-sizes.txt}; an item that is not in it counts as stacking to 1. Only empty slots count as room: a stack of the same item may
+ * carry a name or other data that Arbor does not show, and the game would not add to it.
  */
 final class Stacks {
     private Stacks() {
     }
 
     static final int SLOTS = 36;
+    private static final Map<String, Integer> SIZES = read();
 
-    private static final Set<String> SIXTY_FOUR = Set.of("bread", "wheat", "carrot", "potato", "apple", "cookie", "stick", "coal", "charcoal",
-            "cobblestone", "dirt", "sand", "gravel", "stone", "glass", "clay_ball", "brick", "string", "feather", "bone", "paper", "sugar",
-            "gunpowder", "arrow", "torch", "flint", "leather", "redstone", "glowstone_dust", "cooked_beef", "cooked_porkchop", "cooked_chicken",
-            "beef", "porkchop", "chicken", "rotten_flesh", "melon_slice", "sweet_berries", "cocoa_beans", "wheat_seeds", "pumpkin_seeds",
-            "melon_seeds", "beetroot_seeds", "bone_meal", "diamond", "emerald", "lapis_lazuli", "quartz", "amethyst_shard", "netherrack", "obsidian",
-            "sandstone", "deepslate", "cobbled_deepslate", "glowstone", "hay_block", "bookshelf", "book");
-    private static final List<String> SIXTY_FOUR_SUFFIX = List.of("_log", "_planks", "_ingot", "_nugget", "_wood", "_stairs", "_slab", "_wool",
-            "_concrete", "_terracotta", "_sapling", "_leaves", "_fence", "_ore", "_block", "_dye", "_stem", "_bricks");
-    private static final List<String> ONE_SUFFIX = List.of("_bucket", "_boat", "_raft", "_minecart", "_bed", "_boots", "_horse_armor");
-    private static final Set<String> ONE = Set.of("bucket", "saddle", "minecart", "bed", "cake", "milk_bucket");
-
-    /** The stack size assumed for the item (never above the real one). */
-    static int assumed(String id) {
-        String n = PlainItems.shortName(id);
-        if (PlainItems.buyable(id) != null || ONE.contains(n)) {
-            return 1;
-        }
-        for (String s : ONE_SUFFIX) {
-            if (n.endsWith(s)) {
-                return 1;
+    private static Map<String, Integer> read() {
+        Map<String, Integer> out = new HashMap<>();
+        try (InputStream in = Stacks.class.getResourceAsStream("stack-sizes.txt")) {
+            if (in == null) {
+                throw new IllegalStateException("stack-sizes.txt is missing from the jar");
             }
-        }
-        if (SIXTY_FOUR.contains(n)) {
-            return 64;
-        }
-        for (String s : SIXTY_FOUR_SUFFIX) {
-            if (n.endsWith(s)) {
-                return 64;
+            BufferedReader lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            for (String line = lines.readLine(); line != null; line = lines.readLine()) {
+                if (line.isBlank() || line.startsWith("#")) {
+                    continue;
+                }
+                String[] words = line.split(" ");
+                for (int i = 1; i < words.length; i++) {
+                    out.put(words[i], Integer.parseInt(words[0]));
+                }
             }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
-        return 16;
+        return Map.copyOf(out);
     }
 
-    /** True when {@code qty} of the item fit into free slots and the room left in plain stacks of the same item. */
+    /** The stack size of a vanilla item; 1 for an item this version does not know. */
+    static int size(String id) {
+        return SIZES.getOrDefault(PlainItems.shortName(id), 1);
+    }
+
+    /** True when {@code qty} of the item fit into the empty slots ({@code inventory} lists the occupied ones). */
     static boolean fits(List<ItemView> inventory, String item, long qty) {
-        if (qty < 1) {
-            return true;
-        }
-        int size = assumed(item);
-        long room = (long) Math.max(0, SLOTS - inventory.size()) * size;
-        for (ItemView v : inventory) {
-            if (!v.isEmpty() && v.id().equals(item) && v.arborId().isEmpty()) {
-                room += Math.max(0, size - v.count());
-            }
-        }
-        return qty <= room;
+        long used = inventory.stream().filter(v -> !v.isEmpty()).count();
+        return qty < 1 || qty <= Math.max(0, SLOTS - used) * size(item);
     }
 }
