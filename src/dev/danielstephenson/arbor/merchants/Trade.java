@@ -98,7 +98,7 @@ final class Trade {
         return switch (o.result()) {
             case NO_PURSE -> "You have no coinpurse yet.";
             case UNREADABLE -> "Your coinpurse record could not be read, so nothing was changed. Ask an admin.";
-            case WRITE_FAILED -> "The coinpurse could not be saved, so nothing was changed.";
+            case WRITE_FAILED -> "The coinpurse could not be saved. Check your coins and items before trying again.";
             case INSUFFICIENT -> "You do not have enough coins.";
             case OVER_CAP -> "Your coinpurse cannot hold that many coins.";
             case INVALID_AMOUNT, SELF, PAYEE_UNAVAILABLE -> "That amount is not valid.";
@@ -148,25 +148,25 @@ final class Trade {
         EconomyApi.Outcome done;
         try {
             done = wallet.buy(p, total, () -> {
-                Entry now = m.entries.get(item);
-                if (now == null || now.buy() != expectedPrice || catalog.byId(m.id).orElse(null) != m || m.deleting
-                        || !scene.present(m) || !who.near(m) || !who.fits(item, qty)) {
-                    return false;
-                }
                 try {
+                    Entry now = m.entries.get(item);
+                    if (now == null || now.buy() != expectedPrice || catalog.byId(m.id).orElse(null) != m || m.deleting
+                            || !scene.present(m) || !who.near(m) || !who.fits(item, qty)) {
+                        return false;
+                    }
                     who.give(item, qty);               // throws before anything is given for an unknown id
-                } catch (RuntimeException ex) {
-                    log.accept("could not give " + qty + " " + item + " (" + ex.getMessage() + ")");
+                    return true;
+                } catch (Throwable ex) {               // a throw is a refusal; nothing was given when give itself threw
+                    log.accept("could not give " + qty + " " + item + " (" + ex + ")");
                     return false;
                 }
-                return true;
             });
         } catch (RuntimeException ex) {
             log.accept("economy.buy threw: " + ex);
-            done = new EconomyApi.Outcome(EconomyApi.Result.REFUSED, -1);
+            done = new EconomyApi.Outcome(EconomyApi.Result.WRITE_FAILED, -1);   // unknown what happened: keep the counter
         }
         if (!done.ok()) {
-            restore(m, e);
+            keepOrRestore(m, e, done);
             return Outcome.no(why(done));
         }
         log.accept(p.uuid() + " bought " + qty + " " + item + " from " + m.name + " for " + total + " (coins now " + done.coins() + ")");
@@ -217,24 +217,32 @@ final class Trade {
         EconomyApi.Outcome done;
         try {
             done = wallet.sell(p, total, () -> {
-                Entry now = m.entries.get(item);
-                if (now == null || now.sell() != expectedPrice || catalog.byId(m.id).orElse(null) != m || m.deleting
-                        || !scene.present(m) || !who.near(m) || who.count(item) < qty) {
+                int[] before = {-1};
+                try {
+                    Entry now = m.entries.get(item);
+                    if (now == null || now.sell() != expectedPrice || catalog.byId(m.id).orElse(null) != m || m.deleting
+                            || !scene.present(m) || !who.near(m) || who.count(item) < qty) {
+                        return false;
+                    }
+                    before[0] = who.count(item);
+                    int taken = who.take(item, qty);
+                    if (taken != qty) {
+                        giveBack(who, item, taken);
+                        return false;
+                    }
+                    return true;
+                } catch (Throwable ex) {               // a throw is a refusal: what was already taken must go back
+                    log.accept("sale of " + qty + " " + item + " failed (" + ex + ")");
+                    giveBack(who, item, goneSince(who, item, before[0]));
                     return false;
                 }
-                int taken = who.take(item, qty);
-                if (taken != qty) {
-                    giveBack(who, item, taken);
-                    return false;
-                }
-                return true;
             });
         } catch (RuntimeException ex) {
             log.accept("economy.sell threw: " + ex);
-            done = new EconomyApi.Outcome(EconomyApi.Result.REFUSED, -1);
+            done = new EconomyApi.Outcome(EconomyApi.Result.WRITE_FAILED, -1);   // unknown what happened: keep the counter
         }
         if (!done.ok()) {
-            restore(m, e);
+            keepOrRestore(m, e, done);
             return Outcome.no(why(done));
         }
         log.accept(p.uuid() + " sold " + qty + " " + item + " to " + m.name + " for " + total + " (coins now " + done.coins() + ")");
@@ -250,6 +258,19 @@ final class Trade {
         }
     }
 
+    /**
+     * A clear refusal puts the counters back. After WRITE_FAILED (the economy could not say whether the coins moved) or an exception from
+     * the economy itself, the counter stays as saved: a lower stock or a used-up sell cap costs the shop a little until the next restock,
+     * while a put-back could raise the stock above what the player really got.
+     */
+    private void keepOrRestore(Merchant m, Entry old, EconomyApi.Outcome done) {
+        if (done.result() == EconomyApi.Result.WRITE_FAILED) {
+            log.accept("the economy could not confirm the trade; the counters of " + old.item() + " at " + m.name + " are left as saved");
+            return;
+        }
+        restore(m, old);
+    }
+
     /** Puts the counters of the entry back to what they were (only those the trade changed: it changes one counter). */
     private void restore(Merchant m, Entry old) {
         Entry now = m.entries.get(old.item());
@@ -259,6 +280,16 @@ final class Trade {
         Entry back = now.withStock(old.stock()).withBought(old.bought());
         if (!saveCounter(m, back)) {
             log.accept("could not put the counters of " + old.item() + " at " + m.name + " back (stock " + old.stock() + ", bought " + old.bought() + ")");
+        }
+    }
+
+    /** How many plain items of the id left the inventory since {@code before} was counted (0 when that is unknown). */
+    private int goneSince(Customer who, String item, int before) {
+        try {
+            return before < 0 ? 0 : Math.max(0, before - who.count(item));
+        } catch (RuntimeException ex) {
+            log.accept("could not count what a failed sale took of " + item + ": " + ex);
+            return 0;
         }
     }
 

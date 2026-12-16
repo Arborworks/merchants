@@ -50,7 +50,7 @@ public final class Merchants implements ArborMod {
         log = context.logger();
         Optional<EconomyApi> eco = context.services().lookup(EconomyApi.class);
         if (eco.isEmpty()) {
-            log.info("the economy mod provides no EconomyApi; merchants stays off (depends=economy needs economy 0.3.0 or newer)");
+            log.info("the economy mod provides no EconomyApi; merchants stays off (depends=economy needs an economy build that offers EconomyApi)");
             return;
         }
         wallet = eco.get();

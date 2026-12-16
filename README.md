@@ -10,6 +10,8 @@ The plugin never built trading (its MVP only placed and listed merchants), so th
 
 Arbor 0.8.0 or newer, the economy mod (which provides `EconomyApi`; `depends=economy`), and `merchants.jar` in `mods/`.
 There is no importer of data from the plugin in this version.
+**Open item before release:** `depends=economy>=` in `resources/arbor-mod.properties` must name the first economy release that has
+`EconomyApi` (`balance`, `buy`, `sell`, `transfer`). That release does not exist yet, so the number is set when it is cut.
 
 ## What it does
 
@@ -85,7 +87,10 @@ So coins plus goods never grow, and the stock never rises. (`CrashTest` runs a k
 crash-safe economy, unless that save fails). With `flush-player-save=false`, a player can buy, hand the goods to someone else, and get the
 coins back if the server dies before the next player save; likewise a sale can be undone for the items only, leaving the coins and the items.
 Failures that are not kills are handled and tested: a refused payment, a failed give (unknown item id: the coins stay), a short take, a
-failed counter save, a purse that cannot be read.
+take that throws half way (what was taken is given back), a callback that throws (even an `Error`: it counts as a refusal), a failed
+counter save, a purse that cannot be read. If the economy answers `WRITE_FAILED` or throws (it cannot say whether the coins moved), the
+counter is left as saved instead of put back: the shop loses a little stock or sell cap until the next restock, and never gains any.
+There is no "owed" balance and no bare withdraw or deposit: coins and goods move only inside `economy.buy` / `economy.sell`.
 
 ## Villagers, restarts and removal
 

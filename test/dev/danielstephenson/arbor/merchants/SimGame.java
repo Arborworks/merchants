@@ -50,6 +50,10 @@ final class SimGame {
     int killAt;                 // 1 after the coins are written, 2 after the items moved, 3 after the save
     EconomyApi.Result forced;   // when set, buy/sell answer this without doing anything
     boolean unreadable;
+    int leaks;                  // refusals after which the callback had NOT put the items back by itself (must stay 0)
+    int takeThrowsAfter = -1;   // when 0 or more: take() removes this many items, then throws
+    boolean economyThrows;      // buy/sell throw instead of answering
+    boolean callbackThrowsError;   // the callback itself is made to throw an Error (a mod built against another API version)
 
     static List<Slot> empty() {
         List<Slot> l = new ArrayList<>();
@@ -75,6 +79,16 @@ final class SimGame {
     int goods(String item) {
         int n = 0;
         for (Slot s : live) {
+            if (item.equals(s.item)) {
+                n += s.count;
+            }
+        }
+        return n;
+    }
+
+    static int count(List<Slot> l, String item) {
+        int n = 0;
+        for (Slot s : l) {
             if (item.equals(s.item)) {
                 n += s.count;
             }
@@ -116,6 +130,9 @@ final class SimGame {
         }
 
         private Outcome run(long price, BooleanSupplier cb, boolean buying) {
+            if (economyThrows) {
+                throw new IllegalStateException("injected economy failure");
+            }
             if (forced != null) {
                 return new Outcome(forced, purseFile);
             }
@@ -138,12 +155,17 @@ final class SimGame {
             boolean ok;
             try {
                 ok = cb.getAsBoolean();
-            } catch (RuntimeException e) {
+            } catch (Throwable e) {     // like the real economy: any throw is a refusal
                 ok = false;
             }
             if (!ok) {
                 purseFile = before;
-                live = liveBefore;      // the callback undid its own work; the sim is strict and checks it did
+                for (String item : new String[] {"minecraft:bread", "minecraft:cobblestone"}) {
+                    if (count(live, item) != count(liveBefore, item)) {
+                        leaks++;        // the callback did not undo its own partial work
+                    }
+                }
+                live = liveBefore;
                 return new Outcome(Result.REFUSED, before);
             }
             kill(2);
@@ -181,6 +203,20 @@ final class SimGame {
         }
 
         @Override public int take(String item, int n) {
+            if (takeThrowsAfter >= 0) {
+                int t = takeThrowsAfter;
+                for (Slot s : live) {
+                    if (t > 0 && item.equals(s.item)) {
+                        int d = Math.min(t, s.count);
+                        s.count -= d;
+                        t -= d;
+                        if (s.count == 0) {
+                            s.item = null;
+                        }
+                    }
+                }
+                throw new IllegalStateException("injected take failure");
+            }
             int left = n;
             for (Slot s : live) {
                 if (left > 0 && item.equals(s.item) && s.plain) {
@@ -196,6 +232,9 @@ final class SimGame {
         }
 
         @Override public void give(String item, int n) {
+            if (callbackThrowsError) {
+                throw new NoSuchMethodError("injected");
+            }
             if (item.equals("minecraft:nonexistent")) {
                 throw new IllegalArgumentException("unknown item");
             }

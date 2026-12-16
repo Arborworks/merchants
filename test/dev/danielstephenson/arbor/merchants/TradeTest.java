@@ -10,7 +10,7 @@ public final class TradeTest {
 
     static boolean same(SimGame g, long coins, int bread, int stock, int bought) {
         Entry e = g.shop.entries.get(BREAD);
-        return g.purseFile == coins && g.goods(BREAD) == bread && e.stock() == stock && e.bought() == bought && g.dropped == 0
+        return g.purseFile == coins && g.goods(BREAD) == bread && e.stock() == stock && e.bought() == bought && g.dropped == 0 && g.leaks == 0
                 && g.onDisk(BREAD).stock() == stock && g.onDisk(BREAD).bought() == bought;
     }
 
@@ -112,6 +112,32 @@ public final class TradeTest {
         g.shop.entries.put("minecraft:diamond_pickaxe", new Entry("minecraft:diamond_pickaxe", 100, 50, 5, 0, 0, 0));
         o = g.trade.sell(g.player, g.customer, g.shop, "minecraft:diamond_pickaxe", 1, 50);
         check(!o.ok() && g.purseFile == 100 && g.goods("minecraft:diamond_pickaxe") == 1, "a tool is refused at trade time as well: " + o.message());
+        // a take that throws half way: what was taken goes back (nothing lost), the coins and counter too
+        g = new SimGame(new Entry(BREAD, 5, 2, 10, 5, 4, 0), 8);
+        g.fill(0, BREAD, 3);
+        g.fill(1, BREAD, 3);
+        g.takeThrowsAfter = 4;
+        o = sell(g, 5, 2);
+        check(!o.ok() && same(g, 100, 6, 4, 0), "a take that throws after 4 items: all 6 held again, coins and counter as before: " + o.message());
+        // an Error from the callback (another API version) is a refusal too, and the goods are not given
+        g = new SimGame(new Entry(BREAD, 5, 2, 10, 5, 10, 0), 8);
+        g.callbackThrowsError = true;
+        o = buy(g, 2, 5);
+        check(!o.ok() && same(g, 100, 0, 10, 0), "a callback that throws an Error: refused, coins and counter as before: " + o.message());
+        // the economy itself throws or cannot say what happened: nothing is given twice, the counter stays lowered (never raised)
+        g = new SimGame(new Entry(BREAD, 5, 2, 10, 5, 10, 0), 8);
+        g.economyThrows = true;
+        o = buy(g, 2, 5);
+        check(!o.ok() && g.purseFile == 100 && g.goods(BREAD) == 0 && g.onDisk(BREAD).stock() == 8, "economy.buy throws: refused, counter kept lowered (8), not put back");
+        g = new SimGame(new Entry(BREAD, 5, 2, 10, 5, 4, 0), 8);
+        g.fill(0, BREAD, 5);
+        g.forced = EconomyApi.Result.WRITE_FAILED;
+        o = sell(g, 2, 2);
+        check(!o.ok() && g.goods(BREAD) == 5 && g.onDisk(BREAD).bought() == 2 && g.onDisk(BREAD).stock() == 4, "WRITE_FAILED: counter kept used (2), stock not raised");
+        g.forced = null;
+        g.economyThrows = true;
+        o = sell(g, 1, 2);
+        check(!o.ok() && g.onDisk(BREAD).stock() == 4 && g.onDisk(BREAD).bought() == 3, "economy.sell throws: refused, stock never raised");
         // round trip can never gain: buy at 5, sell at 2
         g = new SimGame(new Entry(BREAD, 5, 2, 0, 0, 0, 0), 100);
         g.purseFile = 50;
