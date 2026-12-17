@@ -138,6 +138,14 @@ sleep 2
 # the starter coins are items; trades use the coinpurse, so the bot deposits the coins it holds
 as_bot deposit
 wait_for 'ShopBot deposited 50' 20
+# a big purse, so that no round runs out of coins (each buy costs 20)
+for i in 1 2 3 4 5 6; do
+  as_bot econ createcurrency 64
+  sleep 1
+  as_bot deposit
+  for _ in $(seq 1 $(( 20 * ${ARBOR_WAIT_SCALE:-3} ))); do [ "$(grep -c 'ShopBot deposited 64' "$LOG" || true)" -ge "$i" ] && break; sleep 1; done
+  [ "$(grep -c 'ShopBot deposited 64' "$LOG" || true)" -ge "$i" ] || { echo "the purse top-up $i did not deposit 64" >&2; exit 1; }
+done
 WHAT=setup
 snapshot
 as_bot merchants buy Baker bread 4
