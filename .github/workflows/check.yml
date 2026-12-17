@@ -25,7 +25,13 @@ jobs:
           git -C "$RUNNER_TEMP/mc-arbor" fetch -q "$SRC" refs/remotes/origin/main
           git -C "$RUNNER_TEMP/mc-arbor" checkout -q --detach FETCH_HEAD
           echo "mc-arbor at $(git -C "$RUNNER_TEMP/mc-arbor" log -1 --format='%h %s')"
-      - name: economy (the checkout next to this one; merchants compiles and runs against its EconomyApi)
-        run: echo "ECONOMY_REPO=${ECONOMY_LOCAL_REPO:-../economy}" >> "$GITHUB_ENV"
+      - name: economy main (from the local checkout's origin/main; merchants compiles and runs against its EconomyApi)
+        run: |
+          SRC="${ECONOMY_LOCAL_REPO:-/root/wt/porter/economy}"
+          git clone -q --no-checkout "$SRC" "$RUNNER_TEMP/economy"
+          git -C "$RUNNER_TEMP/economy" fetch -q "$SRC" refs/remotes/origin/main
+          git -C "$RUNNER_TEMP/economy" checkout -q --detach FETCH_HEAD
+          echo "ECONOMY_REPO=$RUNNER_TEMP/economy" >> "$GITHUB_ENV"
+          echo "economy at $(git -C "$RUNNER_TEMP/economy" log -1 --format='%h %s')"
       - name: check.sh (build against arbor, real 26.3 server with the bot)
         run: ARBOR_REPO="$RUNNER_TEMP/mc-arbor" JAVA_HOME="${ARBOR_JDK:-/root/scratch/jdk25/jdk-25.0.5.1+2}" ./check.sh
