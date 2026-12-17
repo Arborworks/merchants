@@ -32,6 +32,10 @@ export ARBOR_AGENT="$ARBOR_REPO/build/jars/arbor-agent.jar"
 export ARBOR_REPO
 BOT=(python3 -I "$HERE/scripts/shop_bot.py" "$PORT" ShopBot)
 cue() { echo "tellraw ShopBot \"arbor-cue $*\"" >&3; }
+wait_bot() { # pattern seconds: a reply the bot (the player) got in chat; command results are chat only, not in the server log
+  for _ in $(seq 1 $(( $2 * 3 ))); do grep -q -- "$1" bot.log && return 0; sleep 1; done
+  echo "timed out waiting for the bot to get: $1" >&2; tail -20 bot.log >&2; exit 1
+}
 as_bot() { echo "execute as ShopBot run $*" >&3; }
 expect() { grep -Eq "$1" "$2" || { echo "missing in $2: $3 ($1)" >&2; exit 1; }; }
 cd "$DIR"
@@ -65,13 +69,13 @@ wait_for 'Not changed: diamond_pickaxe can carry damage' 20
 as_bot merchants stock Baker
 wait_for 'bread: buy 5 coins, sell 2 coins (takes 256 more) (stock 10/10)' 20
 as_bot merchants buy Baker bread 4
-wait_for 'bought 4 minecraft:bread from Baker for 20' 20
+wait_bot 'bought 4 minecraft:bread from Baker for 20' 20
 as_bot merchants buy Baker bread 100
-wait_for 'in stock\|The quantity is 1 to 64' 20
+wait_bot 'in stock\|The quantity is 1 to 64' 20
 as_bot merchants sell Baker bread 2
-wait_for 'sold 2 minecraft:bread to Baker for 4' 20
+wait_bot 'sold 2 minecraft:bread to Baker for 4' 20
 as_bot merchants sell Baker bread 50
-wait_for 'will take only\|more bread\|quantity is 1 to' 20
+wait_bot 'will take only\|more bread\|quantity is 1 to' 20
 cue clicknear
 wait_for 'ShopBot buy 2 minecraft:bread at Baker: ' 20
 wait_for 'ShopBot sell 1 minecraft:bread at Baker: ' 20
