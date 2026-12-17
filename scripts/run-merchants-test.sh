@@ -46,8 +46,12 @@ echo "op ShopBot" >&3
 sleep 3   # the operator entry must be in force before the bot joins and runs an operator command
 echo "difficulty peaceful" >&3
 "${BOT[@]}" "$(bot_stay 150)" --events --dialog '--answer-dialog=0:item=e0;action=buy;qty=2|0:item=e0;action=sell;qty=1' \
-  --run="merchants create Baker" > bot.log 2>&1 &
+  > bot.log 2>&1 &
 BOT_PID=$!
+wait_for 'ShopBot joined the game' 40
+sleep 3
+# the console runs it as the bot (the bot's own typed command was refused as an unknown argument in a real run: see the lane notes)
+as_bot merchants create Baker
 wait_for 'reply to ShopBot: Merchant Baker placed' 40
 as_bot merchants set Baker bread 5 2 10 5
 wait_for 'Baker: bread buy 5, sell 2, limit 10, restock 5 min' 20
