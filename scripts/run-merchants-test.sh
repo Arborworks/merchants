@@ -63,7 +63,7 @@ wait_for 'Not changed: the sell price (6) cannot be above the buy price (5)' 20
 as_bot merchants set Baker diamond_pickaxe 100 50 5 0
 wait_for 'Not changed: diamond_pickaxe can carry damage' 20
 as_bot merchants stock Baker
-wait_for 'bread: buy 5 coins, sell 2 coins (stock 10/10)' 20
+wait_for 'bread: buy 5 coins, sell 2 coins (takes 256 more) (stock 10/10)' 20
 as_bot merchants buy Baker bread 4
 wait_for 'bought 4 minecraft:bread from Baker for 20' 20
 as_bot merchants buy Baker bread 100
