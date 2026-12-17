@@ -43,6 +43,7 @@ wait_for '2 mod(s) loaded' 60
 wait_for 'loaded: /merchants (0 merchant(s)' 60
 wait_for 'Done (' 240
 echo "op ShopBot" >&3
+sleep 3   # the operator entry must be in force before the bot joins and runs an operator command
 echo "difficulty peaceful" >&3
 "${BOT[@]}" "$(bot_stay 150)" --events --dialog '--answer-dialog=0:item=e0;action=buy;qty=2|0:item=e0;action=sell;qty=1' \
   --run="merchants create Baker" > bot.log 2>&1 &
@@ -88,6 +89,7 @@ wait_for 'Done (' 240
 sleep 25    # three reconciler passes
 if grep -q 'a new one stands at its spot' console2.log; then echo "a second villager was made" >&2; exit 1; fi
 echo "op ShopBot" >&3
+sleep 3   # the operator entry must be in force before the bot joins and runs an operator command
 "${BOT[@]}" "$(bot_stay 40)" --events --run="merchants list" > bot2.log 2>&1 &
 BOT_PID=$!
 wait_for 'Baker: minecraft:overworld' 40
