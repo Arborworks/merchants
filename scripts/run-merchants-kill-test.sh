@@ -122,7 +122,11 @@ trade_and_kill() { # kind(buy|sell) qty moment(d0|d05|d15|d40|commit|logged)
 echo "== setup: merchant Baker, bread 5/2, limit 1000, no restock, bread in hand"
 start_server r0.log
 wait_for 'Done (' 240
+# a first join makes the server learn the bot's real (offline) id: `op <name>` for a name it has never seen ops another id
+"${BOT[@]}" 9 --events > bot_00.log 2>&1 || true
+wait_for 'ShopBot left the game' 40
 echo "op ShopBot" >&3
+sleep 3   # the operator entry must be in force before the bot joins and runs an operator command
 echo "difficulty peaceful" >&3
 "${BOT[@]}" "$(bot_stay 150)" --events --run="merchants create Baker" > bot_0.log 2>&1 &
 BOT_PID=$!
@@ -131,6 +135,9 @@ as_bot merchants set Baker bread 5 2 1000 0
 wait_for 'Baker: bread buy 5, sell 2, limit 1000, restock 0 min' 20
 echo "give ShopBot minecraft:bread 20" >&3
 sleep 2
+# the starter coins are items; trades use the coinpurse, so the bot deposits the coins it holds
+as_bot deposit
+wait_for 'ShopBot deposited 50' 20
 WHAT=setup
 snapshot
 as_bot merchants buy Baker bread 4
