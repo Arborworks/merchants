@@ -68,12 +68,15 @@ as_bot merchants set Baker diamond_pickaxe 100 50 5 0
 wait_for 'Not changed: diamond_pickaxe can carry damage' 20
 as_bot merchants stock Baker
 wait_for 'bread: buy 5 coins, sell 2 coins (takes 256 more) (stock 10/10)' 20
+# the starter coins are items; trades use the coinpurse, so the bot deposits the coins it holds first
+as_bot deposit
+wait_bot 'coinpurse' 20
 as_bot merchants buy Baker bread 4
-wait_bot 'bought 4 minecraft:bread from Baker for 20' 20
+wait_bot 'Bought 4 bread for 20 coins' 20
 as_bot merchants buy Baker bread 100
 wait_bot 'in stock\|The quantity is 1 to 64' 20
 as_bot merchants sell Baker bread 2
-wait_bot 'sold 2 minecraft:bread to Baker for 4' 20
+wait_bot 'Sold 2 bread for 4 coins' 20
 as_bot merchants sell Baker bread 50
 wait_bot 'will take only\|more bread\|quantity is 1 to' 20
 cue clicknear
