@@ -42,16 +42,19 @@ start_server console.log
 wait_for '2 mod(s) loaded' 60
 wait_for 'loaded: /merchants (0 merchant(s)' 60
 wait_for 'Done (' 240
+# A player without permission is refused. This first join also makes the server learn the bot's real (offline) id: `op <name>`
+# for a name it has never seen ops a DIFFERENT id (ops.json showed one), so the bot would not be an operator when it joined.
+"${BOT[@]}" 9 --events --run="merchants create Nope" > bot0.log 2>&1 || true
+cat bot0.log
+grep -q 'command.unknown.argument' bot0.log || { echo "a player without permission was not refused" >&2; exit 1; }
+wait_for 'ShopBot left the game' 40
+if grep -q 'Merchant Nope placed' console.log; then echo "a player without permission placed a merchant" >&2; exit 1; fi
 echo "op ShopBot" >&3
 sleep 3   # the operator entry must be in force before the bot joins and runs an operator command
 echo "difficulty peaceful" >&3
 "${BOT[@]}" "$(bot_stay 150)" --events --dialog '--answer-dialog=0:item=e0;action=buy;qty=2|0:item=e0;action=sell;qty=1' \
-  > bot.log 2>&1 &
+  --run="merchants create Baker" > bot.log 2>&1 &
 BOT_PID=$!
-wait_for 'ShopBot joined the game' 40
-sleep 3
-# the console runs it as the bot (the bot's own typed command was refused as an unknown argument in a real run: see the lane notes)
-as_bot merchants create Baker
 wait_for 'reply to ShopBot: Merchant Baker placed' 40
 as_bot merchants set Baker bread 5 2 10 5
 wait_for 'Baker: bread buy 5, sell 2, limit 10, restock 5 min' 20
